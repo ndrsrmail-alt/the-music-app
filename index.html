@@ -4,121 +4,137 @@
   <title>My Music App</title>
   <style>
     body {
-      font-family: Arial;
       margin: 0;
+      font-family: Arial, sans-serif;
       background: #0d0d0d;
       color: white;
+    }
+
+    header {
+      padding: 20px;
+      font-size: 24px;
       text-align: center;
+      border-bottom: 1px solid #333;
     }
-    .light {
-      background: white;
-      color: black;
-    }
-    button {
-      margin: 10px;
-      padding: 10px 20px;
-      font-size: 16px;
-    }
-    .screen {
-      display: none;
+
+    .container {
       padding: 20px;
     }
-    .active {
-      display: block;
-    }
-    input {
+
+    button {
+      padding: 10px 15px;
       margin: 5px;
-      padding: 5px;
+      background: #1db954;
+      border: none;
+      color: white;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+
+    input, select {
+      padding: 8px;
+      margin: 5px;
+      width: 90%;
+    }
+
+    .track {
+      background: #1a1a1a;
+      padding: 15px;
+      margin-top: 10px;
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    audio {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .hidden {
+      display: none;
     }
   </style>
 </head>
 <body>
 
-<div id="menu" class="screen active">
-  <h1>My Music App</h1>
-  <button onclick="show('settings')">Settings</button>
-  <button onclick="show('stats')">Statistics</button>
-  <button onclick="show('newRelease')">New Release</button>
-</div>
+<header>My Music App</header>
 
-<div id="settings" class="screen">
-  <h2>Settings</h2>
-  <button onclick="toggleTheme()">Toggle Dark/Light</button>
-  <br><button onclick="show('menu')">Back</button>
-</div>
+<div class="container">
 
-<div id="stats" class="screen">
-  <h2>Statistics</h2>
-  <p id="statsText"></p>
-  <button onclick="show('menu')">Back</button>
-</div>
+  <!-- MENU -->
+  <div id="menu">
+    <button onclick="show('upload')">New Release</button>
+    <button onclick="show('library')">My Music</button>
+  </div>
 
-<div id="newRelease" class="screen">
-  <h2>New Release</h2>
-  <select id="type">
-    <option>Single</option>
-    <option>EP</option>
-    <option>Album</option>
-  </select>
-  <br>
-  <input placeholder="Track Name" id="trackName">
-  <br>
-  <input type="file" id="audio">
-  <br>
-  <input placeholder="Composer">
-  <input placeholder="Producer">
-  <input placeholder="Mixing Engineer">
-  <br>
-  <button onclick="addTrack()">Add Track</button>
-  <p id="releaseList"></p>
-  <button onclick="show('menu')">Back</button>
+  <!-- UPLOAD -->
+  <div id="upload" class="hidden">
+    <h2>New Track</h2>
+    <input id="trackName" placeholder="Track name">
+    <input type="file" id="audioFile" accept="audio/*">
+    <br>
+    <button onclick="addTrack()">Add</button>
+    <button onclick="show('menu')">Back</button>
+  </div>
+
+  <!-- LIBRARY -->
+  <div id="library" class="hidden">
+    <h2>My Tracks</h2>
+    <div id="trackList"></div>
+    <button onclick="show('menu')">Back</button>
+  </div>
+
 </div>
 
 <script>
-let data = JSON.parse(localStorage.getItem("musicData")) || {
-  tracks: [],
-  albums: 0,
-  eps: 0,
-  singles: 0
-};
+let tracks = JSON.parse(localStorage.getItem("tracks")) || [];
 
 function save() {
-  localStorage.setItem("musicData", JSON.stringify(data));
+  localStorage.setItem("tracks", JSON.stringify(tracks));
 }
 
 function show(screen) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(screen).classList.add('active');
-  updateStats();
-}
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("upload").classList.add("hidden");
+  document.getElementById("library").classList.add("hidden");
 
-function toggleTheme() {
-  document.body.classList.toggle("light");
+  document.getElementById(screen).classList.remove("hidden");
+
+  if (screen === "library") renderTracks();
 }
 
 function addTrack() {
-  let name = document.getElementById("trackName").value;
-  let type = document.getElementById("type").value;
+  const name = document.getElementById("trackName").value;
+  const file = document.getElementById("audioFile").files[0];
 
-  if (!name) return;
+  if (!name || !file) return alert("Add name + file");
 
-  data.tracks.push(name);
+  const url = URL.createObjectURL(file);
 
-  if (type === "Single") data.singles++;
-  if (type === "EP") data.eps++;
-  if (type === "Album") data.albums++;
-
-  document.getElementById("releaseList").innerHTML += "<p>" + name + "</p>";
-
+  tracks.push({ name, url });
   save();
+
+  document.getElementById("trackName").value = "";
+  document.getElementById("audioFile").value = "";
+
+  alert("Track added!");
 }
 
-function updateStats() {
-  document.getElementById("statsText").innerText =
-    "Tracks: " + data.tracks.length +
-    " | Albums: " + data.albums +
-    " | EPs: " + data.eps +
-    " | Singles: " + data.singles;
+function renderTracks() {
+  const list = document.getElementById("trackList");
+  list.innerHTML = "";
+
+  tracks.forEach(track => {
+    const div = document.createElement("div");
+    div.className = "track";
+
+    div.innerHTML = `
+      <strong>${track.name}</strong>
+      <audio controls src="${track.url}"></audio>
+    `;
+
+    list.appendChild(div);
+  });
 }
 </script>
 
